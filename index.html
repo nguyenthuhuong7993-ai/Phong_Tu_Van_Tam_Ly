@@ -691,7 +691,7 @@ body.student-entry-locked{overflow:hidden}body.student-entry-locked>.topbar,body
     let data = {};
     try { data = await response.json(); } catch(e) {}
     if (!response.ok || data.ok !== true) {
-      throw new Error('HTTP ' + response.status + ': ' + (data.error || data.message || 'Không kết nối được dịch vụ cấp mã hồ sơ.'));
+      throw new Error(data.error || 'Không kết nối được dịch vụ cấp mã hồ sơ.');
     }
     return data;
   }
@@ -722,7 +722,7 @@ body.student-entry-locked{overflow:hidden}body.student-entry-locked>.topbar,body
     } catch (err) {
       console.error('[CARE] Không thể cấp mã hồ sơ:', err);
       setRecordStatus('Chưa kết nối');
-      alert('CARE chưa thể cấp mã hồ sơ chung.\nNguyên nhân trả về: ' + (err?.message || 'Không rõ') + '\nVui lòng kiểm tra Worker Cloudflare và bảng D1 care_record_sequence. Hệ thống sẽ không tự cấp HS01 để tránh trùng hồ sơ.');
+      alert('CARE chưa thể cấp mã hồ sơ chung. Vui lòng kiểm tra kết nối mạng hoặc API Cloudflare rồi thử lại. Hệ thống sẽ không tự cấp mã HS01 để tránh trùng hồ sơ.');
       recordAllocating = false;
       if (formSubmit) formSubmit.disabled = false;
       if (anonSubmit) anonSubmit.disabled = false;
@@ -784,7 +784,7 @@ body.student-entry-locked{overflow:hidden}body.student-entry-locked>.topbar,body
 <aside class="sidebar"><nav aria-label="Menu chính" class="side-links"><button class="side-link active" data-page="home"><span class="nav-ico">⌂</span>Trang chủ</button><button class="side-link" data-page="emotion-scan"><span class="nav-ico">😊</span>Check in - Nhận diện cảm xúc</button><button class="side-link" data-page="emotion"><span class="nav-ico">☻</span>Analyze emotions - Giải mã cảm xúc</button><button class="side-link" data-open-chat=""><span class="nav-ico">▣</span>Reach out to AI - Trò chuyện với CARE AI</button><button class="side-link" data-page="booking"><span class="nav-ico">▦</span>Engage With counselor - Kết nối với tư vấn viên</button><button class="side-link" data-page="feedback"><span class="nav-ico">💙</span>Đánh giá sau tư vấn</button><button class="side-link" data-page="sharing"><span class="nav-ico">♡</span>Góc chia sẻ</button><button class="side-link" data-page="resources"><span class="nav-ico">▤</span>Tài liệu &amp; Kỹ năng sống</button><a class="side-link care-game-link" href="Goc_Giai_Tri/index2.html"><span class="nav-ico">🎮</span>Góc giải trí</a><button class="side-link" data-contact=""><span class="nav-ico">⚙</span>Cài đặt &amp; hỗ trợ</button></nav><div class="side-quote">“Bạn không đơn độc,<br/>luôn có người lắng nghe!”<span>♡</span></div><div aria-hidden="true" class="side-landscape"></div><div class="school-foot"><span class="school-icon">🏫</span><div><strong>Trường THCS Phụng Công</strong><br/>Đồng hành cùng học sinh</div></div></aside>
 <main class="center">
 <section class="home-page active" id="home">
-<div class="desktop-hero"><div class="hero-copy"><div class="mobile-welcome">💙 KHÔNG GIAN AN TOÀN ĐỂ CHIA SẺ</div><h2>Chào bạn! <span>♡</span></h2><p>Mỗi cảm xúc của bạn đều đáng được lắng nghe. CARE AI luôn ở đây, sẵn sàng đồng hành cùng bạn!</p><button class="primary" data-open-chat="">▣   Bắt đầu tư vấn   →</button></div><div aria-label="CARE AI trò chuyện và lắng nghe học sinh" class="hero-art" role="img"></div></div>
+<div class="desktop-hero"><div class="hero-copy"><div class="mobile-welcome">💙 KHÔNG GIAN AN TOÀN ĐỂ CHIA SẺ</div><h2>Chào bạn! <span>♡</span></h2><p>Mỗi cảm xúc của bạn đều đáng được lắng nghe. CARE AI luôn ở đây, sẵn sàng đồng hành cùng bạn!</p><button class="primary" data-open-chat="">▣   Bắt đầu tư vấn   →</button></div><div aria-label="CARE AI trò chuyện và lắng nghe học sinh" class="hero-art" role="img"></div></div>
 <section class="section"><div class="section-head"><h2>Khám phá cùng CARE AI</h2></div><div class="feature-grid">
 <button class="feature" data-open-chat=""><span class="feature-ico">💬</span><h3>Trò chuyện với AI</h3><p>Chia sẻ, tâm sự, nhận lời khuyên kịp thời</p><span class="round-arrow">➜</span></button>
 <button class="feature" data-page="resources"><span class="feature-ico">📖</span><h3>Tài liệu &amp; Kỹ năng sống</h3><p>Học cách yêu thương bản thân, ứng phó với khó khăn</p><span class="round-arrow">➜</span></button>
