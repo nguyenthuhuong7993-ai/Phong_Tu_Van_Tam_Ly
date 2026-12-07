@@ -641,10 +641,11 @@ body.student-entry-locked{overflow:hidden}body.student-entry-locked>.topbar,body
 .side-links{display:flex;flex-direction:column;align-items:stretch;gap:5px;overflow-y:auto;min-height:0;flex:1;padding:0 10px 14px;scrollbar-width:thin}
 .side-links>.side-link{width:100%;flex:0 0 auto}
 .care-step-group{display:flex;flex-direction:column;gap:3px;margin:5px 0 2px;padding:8px 7px 7px;border:1px solid #e5edfb;border-radius:15px;background:linear-gradient(145deg,#ffffff,#f8fbff)}
-.care-step-heading{display:flex;align-items:center;padding:5px 8px 7px;margin:0;color:#17366e;font-size:13px;font-weight:800;line-height:1.4;white-space:normal}
-.care-step-heading-link{width:100%;border:0;background:transparent;text-align:left;cursor:pointer;border-radius:10px}
-.care-step-heading-link:hover,.care-step-heading-link:focus-visible{background:#edf4ff;color:#245fc1}
-.care-step-title{display:block;min-width:0}
+.care-step-heading{display:flex;align-items:center;gap:9px;padding:1px 8px 5px}
+.care-step-letter{display:flex;align-items:center;justify-content:center;width:27px;height:27px;flex:0 0 27px;border-radius:9px;background:#e9f1ff;color:#2e68c5;font-size:15px;font-weight:850}
+.care-step-name{display:flex;flex-direction:column;gap:1px;line-height:1.15;color:#31517f}
+.care-step-name strong{font-size:10px;letter-spacing:.08em}
+.care-step-name small{font-size:10px;font-weight:750;letter-spacing:.035em;color:#6a83a8}
 .care-step-group .side-link{width:100%;padding:9px 8px;gap:9px;border-radius:11px;font-size:12px;line-height:1.35}
 .care-step-group .side-link .nav-ico{width:24px;min-width:24px;font-size:19px}
 .care-step-group .side-link>span:last-child{min-width:0}
@@ -662,6 +663,22 @@ body.student-entry-locked{overflow:hidden}body.student-entry-locked>.topbar,body
  .mobile-nav button.active small{color:#2b66ed}
 }
 </style>
+
+<style id="care-four-main-menu-final">
+.side-links{display:flex;flex-direction:column;gap:9px;padding:0 10px 14px;overflow-y:auto;min-height:0;flex:1}
+.side-links>.side-link{width:100%;min-height:54px;display:flex;align-items:center;gap:13px;padding:12px 14px;border-radius:15px;font-size:13px;line-height:1.35;font-weight:750}
+.side-links>.care-main-link{background:#fff;border:1px solid #e4edfb;color:#17366e}
+.side-links>.care-main-link>span:first-child{flex:0 0 28px;text-align:center;font-size:21px}
+.side-links>.care-main-link>span:last-child{min-width:0}
+.side-links>.care-main-link:hover,.side-links>.care-main-link.active{background:linear-gradient(100deg,#367ff2,#4d86ed);color:#fff}
+.side-links>.care-main-link:hover>span:first-child,.side-links>.care-main-link.active>span:first-child{color:#fff}
+@media(max-width:760px){
+ .mobile-nav{justify-content:space-around;gap:2px;overflow-x:auto;padding-left:5px;padding-right:5px}
+ .mobile-nav button{flex:1 1 20%;min-width:0;max-width:none;font-size:9px;white-space:normal;line-height:1.15}
+ .mobile-nav button span{font-size:19px}
+}
+</style>
+
 </head>
 <body class="student-entry-locked">
 <section aria-labelledby="entryTitle" aria-modal="true" id="student-entry-gate" role="dialog">
@@ -816,26 +833,12 @@ body.student-entry-locked{overflow:hidden}body.student-entry-locked>.topbar,body
 </script>
 <header class="topbar"><button class="care-menu-toggle" id="careMenuToggle" type="button" aria-label="Mở đầy đủ các mục CARE" aria-controls="careMenuDrawer" aria-expanded="false">☰</button><div class="brand"><div aria-hidden="true" class="brand-mark">💗</div><div><h1>CARE AI</h1><p>Tư vấn tâm lý học đường</p></div></div><div class="top-note">Lắng nghe – Thấu hiểu – Đồng hành ♡</div><div class="top-actions"><label class="searchbox">⌕ <input aria-label="Tìm kiếm" id="siteSearch" placeholder="Tìm kiếm..."/></label><div class="care-notice-host"><button aria-label="Thông báo lịch tư vấn" aria-expanded="false" aria-controls="careBookingNotices" class="notification" id="careBookingBell" type="button">🔔<b id="careBookingBadge" hidden>0</b></button><div class="care-notice-panel" id="careBookingNotices" hidden><div class="care-notice-head"><strong>🔔 Thông báo lịch tư vấn</strong><button type="button" id="careNoticeClose" aria-label="Đóng thông báo">✕</button></div><p class="care-notice-info">Yêu cầu được lưu trên trình duyệt này, chưa tự gửi đến giáo viên hoặc xác nhận lịch hẹn.</p><div id="careNoticeList"></div></div></div><div class="user-pill"><img alt="Avatar Robot AI CARE" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjgiIGhlaWdodD0iMTI4IiB2aWV3Qm94PSIwIDAgMTI4IDEyOCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJiZyIgeDI9IjEiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjZGZmN2ZmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYjdjY2ZmIi8+PC9saW5lYXJHcmFkaWVudD48bGluZWFyR3JhZGllbnQgaWQ9ImZhY2UiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agc3RvcC1jb2xvcj0iI2ZmZmZmZiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2Q4ZWFmZiIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxjaXJjbGUgY3g9IjY0IiBjeT0iNjQiIHI9IjYyIiBmaWxsPSJ1cmwoI2JnKSIvPjxwYXRoIGQ9Ik02NCAyM3YxMyIgc3Ryb2tlPSIjNDQ2NWIyIiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxjaXJjbGUgY3g9IjY0IiBjeT0iMjAiIHI9IjciIGZpbGw9IiM0OGNiZDUiLz48cmVjdCB4PSIyNCIgeT0iMzciIHdpZHRoPSI4MCIgaGVpZ2h0PSI2NiIgcng9IjI0IiBmaWxsPSIjNTg3YWM1Ii8+PHJlY3QgeD0iMzAiIHk9IjQyIiB3aWR0aD0iNjgiIGhlaWdodD0iNTYiIHJ4PSIxOSIgZmlsbD0idXJsKCNmYWNlKSIvPjxyZWN0IHg9IjE4IiB5PSI1OSIgd2lkdGg9IjExIiBoZWlnaHQ9IjIzIiByeD0iNSIgZmlsbD0iIzZkOTVkNyIvPjxyZWN0IHg9Ijk5IiB5PSI1OSIgd2lkdGg9IjExIiBoZWlnaHQ9IjIzIiByeD0iNSIgZmlsbD0iIzZkOTVkNyIvPjxlbGxpcHNlIGN4PSI0OCIgY3k9IjY1IiByeD0iOSIgcnk9IjExIiBmaWxsPSIjMjM4YmQ2Ii8+PGVsbGlwc2UgY3g9IjgwIiBjeT0iNjUiIHJ4PSI5IiByeT0iMTEiIGZpbGw9IiMyMzhiZDYiLz48Y2lyY2xlIGN4PSI1MSIgY3k9IjYxIiByPSIzIiBmaWxsPSJ3aGl0ZSIvPjxjaXJjbGUgY3g9IjgzIiBjeT0iNjEiIHI9IjMiIGZpbGw9IndoaXRlIi8+PHBhdGggZD0iTTUwIDgzcTE0IDEyIDI4IDAiIHN0cm9rZT0iIzUyNzdjNCIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9Im5vbmUiLz48Y2lyY2xlIGN4PSIzNSIgY3k9IjgxIiByPSI1IiBmaWxsPSIjZmZiNWM5IiBvcGFjaXR5PSIuNyIvPjxjaXJjbGUgY3g9IjkzIiBjeT0iODEiIHI9IjUiIGZpbGw9IiNmZmI1YzkiIG9wYWNpdHk9Ii43Ii8+PC9zdmc+"/><span>Xin chào,<br/>Học sinh THCS</span></div></div></header>
 <div class="app-layout">
-<aside class="sidebar"><nav aria-label="Menu chính theo mô hình CARE" class="side-links">
-<button class="side-link active" data-page="home"><span class="nav-ico">⌂</span>Trang chủ</button>
-<section class="care-step-group care-step-c" aria-label="Check in - Nhận diện cảm xúc">
-  <button class="care-step-heading care-step-heading-link" data-page="emotion-scan" type="button"><span class="care-step-title">Check in - Nhận diện cảm xúc</span></button>
-</section>
-<section class="care-step-group care-step-a" aria-label="Analyze emotions - Giải mã cảm xúc">
-  <button class="care-step-heading care-step-heading-link" data-page="emotion" type="button"><span class="care-step-title">Analyze emotions - Giải mã cảm xúc</span></button>
-</section>
-<section class="care-step-group care-step-r" aria-label="Reach Out &amp; Respond: Trò chuyện, kết nối tư vấn và ứng phó tích cực">
-  <div class="care-step-heading"><span class="care-step-title">Reach Out &amp; Respond: Trò chuyện, kết nối tư vấn và ứng phó tích cực</span></div>
-  <button class="side-link" data-page="chat" data-open-chat=""><span class="nav-ico">▣</span><span>Trò chuyện với CARE AI</span></button>
-  <button class="side-link" data-page="booking"><span class="nav-ico">▦</span><span>Kết nối với tư vấn viên</span></button>
-</section>
-<section class="care-step-group care-step-e" aria-label="Evaluate &amp; Empower: Đánh giá và phát triển kỹ năng">
-  <div class="care-step-heading"><span class="care-step-title">Evaluate &amp; Empower: Đánh giá và phát triển kỹ năng</span></div>
-  <button class="side-link" data-page="feedback"><span class="nav-ico">💙</span><span>Đánh giá sau tư vấn</span></button>
-  <button class="side-link" data-page="sharing"><span class="nav-ico">♡</span><span>Góc chia sẻ - Lan tỏa yêu thương</span></button>
-  <button class="side-link" data-page="resources"><span class="nav-ico">▤</span><span>Tài liệu &amp; Kỹ năng sống</span></button>
-  <a class="side-link care-game-link" href="Goc_Giai_Tri/index2.html"><span class="nav-ico">🎮</span><span>Góc giải trí</span></a>
-</section>
+<aside class="sidebar"><nav aria-label="Menu chính CARE" class="side-links">
+<button class="side-link active" data-page="home"><span class="nav-ico">⌂</span><span>Trang chủ</span></button>
+<button class="side-link care-main-link" data-page="emotion-scan"><span>😊</span><span>Check in - Nhận diện cảm xúc</span></button>
+<button class="side-link care-main-link" data-page="emotion"><span>☻</span><span>Analyze emotions - Giải mã cảm xúc</span></button>
+<button class="side-link care-main-link" data-open-chat=""><span>▣</span><span>Reach Out &amp; Respond: Trò chuyện, kết nối tư vấn và ứng phó tích cực</span></button>
+<button class="side-link care-main-link" data-page="feedback"><span>💙</span><span>Evaluate &amp; Empower: Đánh giá và phát triển kỹ năng</span></button>
 <button class="side-link" data-contact=""><span class="nav-ico">⚙</span><span>Cài đặt &amp; hỗ trợ</span></button>
 </nav><div class="side-quote">“Bạn không đơn độc,<br/>luôn có người lắng nghe!”<span>♡</span></div><div aria-hidden="true" class="side-landscape"></div><div class="school-foot"><span class="school-icon">🏫</span><div><strong>Trường THCS Phụng Công</strong><br/>Đồng hành cùng học sinh</div></div></aside>
 <main class="center">
@@ -1528,16 +1531,12 @@ drawContinuous();
 <section class="positive-card"><span class="sun">☀️</span><div><h3>Tin nhắn tích cực mỗi ngày</h3><p>“Bạn có thể không kiểm soát được mọi chuyện, nhưng bạn có thể kiểm soát cách mình phản ứng với chúng.”</p></div></section><section class="quick-help"><h3>Hỗ trợ nhanh</h3><div class="help-grid"><button class="help-item" data-contact=""><span>📞</span><strong>Đường dây nóng</strong><small>0989836893</small></button><button class="help-item" data-open-chat=""><span>💬</span><strong>Tư vấn online</strong><small>Chat với CARE-AI</small></button><button class="help-item" data-page="resources"><span>📘</span><strong>Cẩm nang</strong><small>Tài liệu hữu ích</small></button></div><p style="font-size:10px;text-align:center;background:#eaf4ff;border-radius:10px;padding:10px;margin:12px 0 0">🛡️ Bảo mật thông tin · Tôn trọng · Đồng hành</p></section></aside>
 </div>
 <button aria-label="Mở AI - Tư vấn học đường" id="chatbotLauncher" title="AI - Tư vấn học đường" type="button">💬</button>
-<nav aria-label="Điều hướng CARE theo 4 bước" class="mobile-nav">
+<nav aria-label="Điều hướng CARE" class="mobile-nav">
 <button class="active" data-page="home" type="button"><span>⌂</span>Trang chủ</button>
 <button data-page="emotion-scan" type="button"><span>😊</span>Check in</button>
-<button data-page="emotion" type="button"><span>☻</span>Giải mã</button>
-<button data-page="chat" data-open-chat="" type="button"><span>▣</span>CARE AI</button>
-<button data-page="booking" type="button"><span>▦</span>Tư vấn viên</button>
-<button data-page="feedback" type="button"><span>💙</span>Đánh giá</button>
-<button data-page="sharing" type="button"><span>♡</span>Chia sẻ</button>
-<button data-page="resources" type="button"><span>▤</span>Kỹ năng sống</button>
-<a class="care-mobile-game-link" href="Goc_Giai_Tri/index2.html" aria-label="Góc giải trí, mở bộ trò chơi"><span>🎮</span>Giải trí</a>
+<button data-page="emotion" type="button"><span>☻</span>Analyze</button>
+<button data-open-chat="" type="button"><span>▣</span>Reach Out</button>
+<button data-page="feedback" type="button"><span>💙</span>Evaluate</button>
 </nav>
 <div class="toast" id="toast" role="status"></div>
 <script defer="" src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
