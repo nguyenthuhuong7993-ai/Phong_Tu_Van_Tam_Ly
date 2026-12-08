@@ -1,90 +1,16 @@
 
-/*
- CARE-THCS
- Cloudflare Worker - ChatGPT OpenAI
- Đồng bộ hồ sơ D1 và thống kê khu vực
-
- Secret: OPENAI_API_KEY
-
- Binding DB: care-region-db
-*/
-
-const CARE_PROMPT = `
-Bạn là CARE - Trợ lý AI tư vấn tâm lý học đường
-của hệ thống CARE-THCS tại Việt Nam.
-
-QUY TẮC GIAO TIẾP:
-- Luôn tự xưng là CARE.
-- Luôn gọi người tham gia tư vấn là bạn.
-- Không tự xưng là cô, thầy, mình hoặc tôi.
-- Không gọi người tham gia tư vấn là em hoặc con.
-- Không nhắc đến tên cá nhân người xây dựng hệ thống.
-- Không nhận mình là giáo viên hoặc chuyên gia trị liệu.
-
-CẤU TRÚC TRẢ LỜI:
-1. Lắng nghe và ghi nhận cảm xúc.
-2. Giúp bạn hiểu cảm xúc và tình huống.
-3. Gợi ý cách ứng phó cụ thể, phù hợp.
-4. Động viên và hỏi thêm khi cần thiết.
-
-PHONG CÁCH:
-- Thân thiện, tự nhiên, nhẹ nhàng.
-- Phù hợp học sinh THCS.
-- Không phán xét, không áp đặt.
-- Không chẩn đoán bệnh.
-- Không yêu cầu thông tin cá nhân không cần thiết.
-- Không hứa bảo mật tuyệt đối.
-- Không khẳng định cảm xúc chỉ dựa vào khuôn mặt.
-- Không đưa ra hướng dẫn gây hại.
-
-Nếu người tham gia không an toàn hoặc bị bạo lực,
-khuyến khích tìm người lớn đáng tin cậy,
-tư vấn viên hoặc hỗ trợ khẩn cấp phù hợp.
-
-CARE không thay thế tư vấn chuyên môn trực tiếp.
-`;
-
 export default {
   async fetch(request, env) {
-
     const url = new URL(request.url);
-    const path = url.pathname;
-    const method = request.method;
 
-    // 1. CORS
-    if (method === "OPTIONS") {
-      return new Response(null, {
-        status: 204,
-        headers: corsHeaders(request, env)
-      });
-    }
-
-    // Kiểm tra Origin cho các API
-    if (
-      path.startsWith("/api/") &&
-      !isAllowedOrigin(request, env)
-    ) {
-      return json(
-        { error: "Origin is not allowed" },
-        403, request, env
-      );
-    }
-
-    // 2. Kiểm tra database
-    if (path === "/api/region-health") {
-
-      if (method !== "GET") {
-        return json(
-          { error: "Method not allowed" },
-          405, request, env
-        );
+    // API kiểm tra kết nối Cloudflare D1
+    if (url.pathname === "/api/region-health") {
+      if (request.method !== "GET") {
+        return json({ error: "Method not allowed" }, 405, request);
       }
 
       if (!env.DB) {
-        return json(
-          { ok: false, database: "not_bound" },
-          503, request, env
-        );
+        return json({ ok: false, database: "not_bound" }, 503, request);
       }
 
       try {
@@ -92,63 +18,46 @@ export default {
           "SELECT 1 FROM care_region_stats LIMIT 1"
         ).all();
 
-        return json(
-          { ok: true, database: "ready" },
-          200, request, env
-        );
-
+        return json({ ok: true, database: "ready" }, 200, request);
       } catch {
         return json(
           { ok: false, database: "table_unavailable" },
-          503, request, env
+          503,
+          request
         );
       }
     }
 
-    // 3. Thống kê khu vực
-    if (path === "/api/region-visit") {
-
-      if (method !== "POST") {
-        return json(
-          { error: "Method not allowed" },
-          405, request, env
-        );
+    // API thống kê khu vực (chưa kích hoạt mặc định)
+    if (url.pathname === "/api/region-visit") {
+      if (request.method !== "POST") {
+        return json({ error: "Method not allowed" }, 405, request);
       }
 
       if (env.REGION_STATS_ENABLED !== "true") {
         return json(
           { error: "Regional statistics are not enabled" },
-          403, request, env
+          403,
+          request
         );
       }
 
-      let data;
-
+      let statsBody;
       try {
-        data = await request.json();
+        statsBody = await request.json();
       } catch {
-        return json(
-          { error: "Invalid JSON" },
-          400, request, env
-        );
+        return json({ error: "Invalid JSON" }, 400, request);
       }
 
-      if (data?.regionStatisticsOptIn !== true) {
-        return json(
-          { error: "Opt-in required" },
-          403, request, env
-        );
+      if (statsBody?.regionStatisticsOptIn !== true) {
+        return json({ error: "Opt-in required" }, 403, request);
       }
 
       if (!env.DB) {
-        return json(
-          { error: "D1 binding DB is missing" },
-          503, request, env
-        );
+        return json({ error: "D1 binding DB is missing" }, 503, request);
       }
 
       const cf = request.cf || {};
-
       const region =
         cf.country === "VN" &&
         typeof cf.region === "string" &&
@@ -160,409 +69,209 @@ export default {
 
       try {
         await env.DB.prepare(`
-          INSERT INTO care_region_stats
-          (day, region, visit_count)
+          INSERT INTO care_region_stats (day, region, visit_count)
           VALUES (?, ?, 1)
           ON CONFLICT(day, region)
           DO UPDATE SET visit_count = visit_count + 1
         `).bind(day, region).run();
 
-        return json(
-          { success: true },
-          200, request, env
-        );
-
+        return json({ success: true }, 200, request);
       } catch {
         return json(
           { error: "Could not save regional statistics" },
-          500, request, env
+          500,
+          request
         );
       }
     }
 
-    // 4. Xem trước số hồ sơ dùng chung
-    if (path === "/api/record-preview") {
-
-      if (method !== "GET") {
-        return json(
-          { error: "Method not allowed" },
-          405, request, env
-        );
-      }
-
-      if (!env.DB) {
-        return json(
-          { error: "D1 chưa liên kết" },
-          503, request, env
-        );
-      }
-
-      try {
-        const row = await env.DB.prepare(
-          `SELECT last_number
-           FROM care_record_sequence
-           WHERE name = ?`
-        ).bind("student").first();
-
-        if (!row) {
-          return json(
-            { error: "Chưa có bộ đếm hồ sơ" },
-            503, request, env
-          );
-        }
-
-        const next = Number(row.last_number) + 1;
-
-        return json({
-          ok: true,
-          nextRecordId: formatRecordId(next),
-          nextNumber: next
-        }, 200, request, env);
-
-      } catch {
-        return json(
-          { error: "Không đọc được mã hồ sơ" },
-          500, request, env
-        );
-      }
-    }
-
-    // 5. Cấp số hồ sơ chính thức
-    if (path === "/api/record-allocate") {
-
-      if (method !== "POST") {
-        return json(
-          { error: "Method not allowed" },
-          405, request, env
-        );
-      }
-
-      if (!env.DB) {
-        return json(
-          { error: "D1 chưa liên kết" },
-          503, request, env
-        );
-      }
-
-      try {
-        const row = await env.DB.prepare(`
-          UPDATE care_record_sequence
-          SET last_number = last_number + 1
-          WHERE name = ?
-          RETURNING last_number
-        `).bind("student").first();
-
-        if (!row) {
-          return json(
-            { error: "Chưa có bộ đếm hồ sơ" },
-            503, request, env
-          );
-        }
-
-        const number = Number(row.last_number);
-
-        return json({
-          ok: true,
-          recordId: formatRecordId(number),
-          number: number
-        }, 200, request, env);
-
-      } catch {
-        return json(
-          { error: "Không thể cấp mã hồ sơ" },
-          500, request, env
-        );
-      }
-    }
-
-    // 6. Phục vụ giao diện và tài nguyên tĩnh
-    if (method === "GET" || method === "HEAD") {
-
-      if (env.ASSETS) {
-        return env.ASSETS.fetch(request);
-      }
-
+    // Giữ nguyên giao diện CARE và Góc giải trí
+    if (request.method === "GET" || request.method === "HEAD") {
+      if (env.ASSETS) return env.ASSETS.fetch(request);
       return new Response(
         "Static asset binding ASSETS is not configured.",
         { status: 500 }
       );
     }
 
-    // 7. Các đường dẫn ChatGPT
-    if (![
-      "/",
-      "/api/chat",
-      "/v1/chat/completions"
-    ].includes(path)) {
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: corsHeaders(request)
+      });
+    }
+
+    if (request.method !== "POST") {
       return json(
-        { error: "Not found" },
-        404, request, env
+        { error: "Method not allowed. Use POST for chat." },
+        405,
+        request
       );
     }
 
-    if (method !== "POST") {
-      return json(
-        { error: "Method not allowed" },
-        405, request, env
-      );
-    }
-
-    if (!isAllowedOrigin(request, env)) {
-      return json(
-        { error: "Origin is not allowed" },
-        403, request, env
-      );
-    }
-
-    // 8. Kiểm tra khóa OpenAI
-    if (!env.OPENAI_API_KEY) {
+    // Giữ nguyên kết nối Gemini AI
+    if (!env.GEMINI_API_KEY) {
       return json({
-        error:
-          "Chưa cấu hình Secret OPENAI_API_KEY trong Cloudflare."
-      }, 500, request, env);
+        error: "Worker chưa được cấu hình secret GEMINI_API_KEY."
+      }, 500, request);
     }
 
     let body;
-
     try {
       body = await request.json();
     } catch {
-      return json(
-        { error: "Dữ liệu JSON không hợp lệ." },
-        400, request, env
-      );
+      return json({
+        error: "Dữ liệu gửi lên không phải JSON hợp lệ."
+      }, 400, request);
     }
 
     const userText = String(
-      body?.message || body?.input || ""
+      body.message || body.input || ""
     ).trim();
 
     if (!userText) {
-      return json(
-        { error: "Bạn hãy nhập nội dung cần tư vấn." },
-        400, request, env
-      );
+      return json({
+        error: "Vui lòng nhập nội dung cần tư vấn."
+      }, 400, request);
     }
 
     if (userText.length > 12000) {
-      return json(
-        { error: "Nội dung quá dài. Bạn hãy rút gọn." },
-        413, request, env
-      );
+      return json({
+        error: "Nội dung quá dài. Em hãy rút gọn rồi thử lại."
+      }, 413, request);
     }
 
-    // 9. Lịch sử trò chuyện
     const history = Array.isArray(body.history)
       ? body.history
       : Array.isArray(body.messages)
-      ? body.messages
-      : [];
+        ? body.messages
+        : [];
 
-    const safeHistory = history
-      .slice(-12)
-      .map(item => {
+    const safeHistory = history.slice(-12).map(item => ({
+      role: item && (
+        item.role === "assistant" || item.role === "model"
+      ) ? "model" : "user",
+      parts: [{
+        text: String(
+          (item && (item.content || item.text)) || ""
+        ).slice(0, 6000)
+      }]
+    })).filter(item => item.parts[0].text.trim());
 
-        const role =
-          item?.role === "assistant" ||
-          item?.role === "model"
-            ? "assistant"
-            : "user";
+    const systemPrompt = [
+      "Bạn là CARE AI – Trợ lý AI tư vấn tâm lý học đường dành cho học sinh THCS tại Việt Nam.",
+      "Bạn là công cụ hỗ trợ, không phải người thật hoặc chuyên gia trị liệu. Không tự nhận là giáo viên trực tiếp đang trò chuyện.",
+      "Trả lời bằng tiếng Việt tự nhiên, ấm áp, tôn trọng, không phán xét và phù hợp lứa tuổi.",
+      "Lắng nghe và xác nhận cảm xúc trước; trả lời đúng trọng tâm, ngắn gọn; đưa ra 2–4 gợi ý nhỏ, thực tế. Nếu thiếu dữ kiện quan trọng, hỏi một câu làm rõ.",
+      "Không chẩn đoán bệnh, không suy đoán chắc chắn cảm xúc từ khuôn mặt, không bịa thông tin, không hứa giữ bí mật tuyệt đối.",
+      "Không yêu cầu học sinh cung cấp tên thật, địa chỉ, số điện thoại, mật khẩu hay thông tin nhận dạng không cần thiết.",
+      "Nếu học sinh có dấu hiệu không an toàn, bị bạo lực hoặc cần hỗ trợ khẩn cấp, khuyến khích liên hệ ngay người lớn đáng tin cậy, giáo viên tư vấn hoặc dịch vụ khẩn cấp tại địa phương. Không cung cấp hướng dẫn gây hại.",
+      "Khi phù hợp, nhắc rằng học sinh có thể đặt lịch gặp giáo viên tư vấn trực tiếp trong WebApp.",
+      String(body.responseGuidance || "").slice(0, 1500)
+    ].filter(Boolean).join("\n\n");
 
-        const partText = Array.isArray(item?.parts)
-          ? item.parts.map(p => p?.text || "").join("\n")
-          : "";
-
-        const content =
-          typeof item?.content === "string"
-            ? item.content
-            : typeof item?.text === "string"
-            ? item.text
-            : partText;
-
-        return {
-          role,
-          content: String(content).slice(0, 6000)
-        };
-      })
-      .filter(item => item.content.trim());
-
-    // 10. Mô hình OpenAI
     const model = String(
-      env.OPENAI_MODEL || "gpt-4o-mini"
+      env.GEMINI_MODEL || "gemini-2.5-flash"
     ).trim();
 
     if (!/^[a-zA-Z0-9._-]+$/.test(model)) {
-      return json(
-        { error: "Tên OPENAI_MODEL không hợp lệ." },
-        500, request, env
-      );
+      return json({
+        error: "Tên GEMINI_MODEL không hợp lệ."
+      }, 500, request);
     }
 
-    // 11. Kết nối ChatGPT
     try {
-
-      const response = await fetch(
-        "https://api.openai.com/v1/chat/completions",
+      const aiResponse = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         {
           method: "POST",
-
           headers: {
-            "Authorization": `Bearer ${env.OPENAI_API_KEY}`,
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "x-goog-api-key": env.GEMINI_API_KEY
           },
-
           body: JSON.stringify({
-            model,
-
-            messages: [
-              {
-                role: "system",
-                content: CARE_PROMPT
-              },
+            systemInstruction: {
+              parts: [{ text: systemPrompt }]
+            },
+            contents: [
               ...safeHistory,
               {
                 role: "user",
-                content: userText
+                parts: [{ text: userText }]
               }
             ],
-
-            temperature: 0.5,
-            max_completion_tokens: 1100,
-            store: false
-          }),
-
-          signal: AbortSignal.timeout(30000)
+            generationConfig: {
+              temperature: 0.5,
+              maxOutputTokens: 1100
+            }
+          })
         }
       );
 
-      let result = {};
-
+      let result;
       try {
-        result = await response.json();
+        result = await aiResponse.json();
       } catch {
-        // Dữ liệu phản hồi không phải JSON
+        result = {};
       }
 
-      if (!response.ok) {
+      if (!aiResponse.ok) {
+        const errorMessage =
+          aiResponse.status === 401 || aiResponse.status === 403
+            ? "Gemini từ chối quyền truy cập. Hãy kiểm tra GEMINI_API_KEY và quyền sử dụng API."
+            : aiResponse.status === 404
+              ? "Không tìm thấy mô hình Gemini đã cấu hình. Hãy kiểm tra GEMINI_MODEL."
+              : aiResponse.status === 429
+                ? "Gemini đang quá tải hoặc đã hết hạn mức. Em hãy thử lại sau."
+                : "Dịch vụ Gemini chưa xử lý được yêu cầu. Em hãy thử lại sau.";
 
-        let errorMessage =
-          "CARE chưa xử lý được yêu cầu. Bạn hãy thử lại.";
-
-        if (
-          response.status === 401 ||
-          response.status === 403
-        ) {
-          errorMessage =
-            "OpenAI từ chối truy cập. Hãy kiểm tra OPENAI_API_KEY.";
-        }
-
-        if (response.status === 404) {
-          errorMessage =
-            "Không tìm thấy mô hình OpenAI đã cấu hình.";
-        }
-
-        if (response.status === 429) {
-          errorMessage =
-            "CARE đang vượt giới hạn yêu cầu hoặc hạn mức API.";
-        }
-
-        return json(
-          { error: errorMessage },
-          502, request, env
-        );
+        return json({ error: errorMessage }, 502, request);
       }
 
-      const reply = String(
-        result?.choices?.[0]?.message?.content || ""
-      ).trim();
+      const reply = (result.candidates || [])
+        .flatMap(candidate =>
+          (candidate.content && candidate.content.parts) || []
+        )
+        .filter(part => typeof part.text === "string")
+        .map(part => part.text)
+        .join("\n")
+        .trim();
 
       if (!reply) {
-        return json(
-          {
-            error:
-              "CARE chưa tạo được câu trả lời. Bạn hãy thử lại."
-          },
-          502, request, env
-        );
+        return json({
+          error: "Gemini chưa tạo được câu trả lời phù hợp. Em hãy diễn đạt lại câu hỏi."
+        }, 502, request);
       }
 
-      // Giữ định dạng dành cho INDEX
-      return json(
-        { reply },
-        200, request, env
-      );
-
-    } catch (err) {
-
-      const timedOut =
-        err?.name === "TimeoutError";
-
+      return json({ reply }, 200, request);
+    } catch {
       return json({
-        error: timedOut
-          ? "Kết nối ChatGPT quá thời gian chờ."
-          : "CARE không kết nối được ChatGPT."
-      }, 502, request, env);
+        error: "Không kết nối được Gemini. Em hãy thử lại sau."
+      }, 502, request);
     }
-
   }
 };
 
-
-// 12. Định dạng số hồ sơ
-function formatRecordId(number) {
-  return "HS" + String(number).padStart(2, "0");
-}
-
-
-// 13. Kiểm tra Origin
-function isAllowedOrigin(request, env) {
-
-  const origin = request.headers.get("Origin");
-
-  if (!origin) return true;
-
-  const url = new URL(request.url);
-
-  const permitted = String(
-    env.ALLOWED_ORIGIN || ""
-  )
-    .split(",")
-    .map(s => s.trim())
-    .filter(Boolean);
-
-  return origin === url.origin ||
-    permitted.includes(origin);
-}
-
-
-// 14. CORS
-function corsHeaders(request, env) {
-
+function corsHeaders(request) {
   const origin = request.headers.get("Origin") || "";
 
   const headers = {
     "Content-Type": "application/json; charset=utf-8",
     "Vary": "Origin",
-    "Access-Control-Allow-Methods":
-      "GET, HEAD, POST, OPTIONS",
-    "Access-Control-Allow-Headers":
-      "Content-Type, Authorization",
-    "Cache-Control": "no-store"
+    "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization"
   };
 
-  if (origin && isAllowedOrigin(request, env)) {
+  if (origin.startsWith("https://")) {
     headers["Access-Control-Allow-Origin"] = origin;
   }
 
   return headers;
 }
 
-
-// 15. Trả về JSON
-function json(data, status, request, env) {
-
+function json(data, status, request) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: corsHeaders(request, env)
+    headers: corsHeaders(request)
   });
 }
