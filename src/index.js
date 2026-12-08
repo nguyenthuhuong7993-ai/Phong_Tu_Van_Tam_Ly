@@ -7,7 +7,7 @@
 // ============================================================
 
 const CARE_BUILD_VERSION = "2026-12-08";
-const DEFAULT_OPENAI_MODEL = "gpt-6.2-sol";
+const DEFAULT_OPENAI_MODEL = "gpt-4o-mini";
 
 export default {
   async fetch(request, env) {
@@ -283,69 +283,81 @@ export default {
     }
 
     // Gửi yêu cầu đến OpenAI Responses API
-    try {
-      const aiResponse = await fetch(
-        "https://api.openai.com/v1/responses",
-        {
-          method: "POST",
-
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization":
-              `Bearer ${env.OPENAI_API_KEY}`
+    
+try {
+  const aiResponse = await fetch(
+    "https://api.openai.com/v1/chat/completions",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${env.OPENAI_API_KEY}`
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          {
+            role: "system",
+            content: systemPrompt
           },
+          ...safeHistory,
+          {
+            role: "user",
+            content: userText
+          }
+        ],
+        temperature: 0.5,
+        max_completion_tokens: 1100,
+        store: false
+      }),
+      signal: AbortSignal.timeout(30000)
+    }
+  );
 
-          body: JSON.stringify({
-            model: model,
+  let result = {};
+  try {
+    result = await aiResponse.json();
+  } catch {
+    result = {};
+  }
 
-            instructions: systemPrompt,
+  if (!aiResponse.ok) {
+    const apiError = result?.error || {};
 
-            input: [
-              ...safeHistory,
-              {
-                role: "user",
-                content: userText
-              }
-            ],
+    console.error("CARE OpenAI error:", {
+      status: aiResponse.status,
+      code: apiError.code || "",
+      type: apiError.type || ""
+    });
 
-            max_output_tokens: 1100,
+    return json({
+      error: "OpenAI chưa xử lý được yêu cầu.",
+      upstreamStatus: aiResponse.status,
+      upstreamCode: apiError.code || ""
+    }, 502, request);
+  }
 
-            store: false
-          })
-        }
-      );
+  const reply = String(
+    result?.choices?.[0]?.message?.content || ""
+  ).trim();
 
-      let result;
+  if (!reply) {
+    return json({
+      error: "OpenAI chưa tạo được câu trả lời."
+    }, 502, request);
+  }
 
-      try {
-        result = await aiResponse.json();
-      } catch {
-        result = {};
-      }
+  return json({ reply }, 200, request);
 
-      if (!aiResponse.ok) {
-        const errorMessage =
-          aiResponse.status === 401 ||
-          aiResponse.status === 403
-            ? "OpenAI từ chối quyền truy cập. Hãy kiểm tra secret OPENAI_API_KEY và quyền sử dụng API."
+} catch (error) {
+  console.error("CARE OpenAI connection:", error?.name || "unknown");
 
-          : aiResponse.status === 404
-            ? "Không tìm thấy mô hình OpenAI đã cấu hình. Hãy kiểm tra OPENAI_MODEL."
-
-          : aiResponse.status === 429
-            ? "OpenAI đang quá tải hoặc tài khoản API đã hết hạn mức. Em hãy thử lại sau."
-
-          : aiResponse.status === 400
-            ? "OpenAI không chấp nhận yêu cầu. Hãy kiểm tra tên mô hình và cấu hình dữ liệu gửi lên."
-
-          : "Dịch vụ OpenAI chưa xử lý được yêu cầu. Em hãy thử lại sau.";
-
-        return json(
-          { error: errorMessage },
-          502,
-          request
-        );
-      }
+  return json({
+    error: error?.name === "TimeoutError"
+      ? "Kết nối ChatGPT quá thời gian chờ."
+      : "CARE không kết nối được ChatGPT."
+  }, 502, request);
+}
 
       // Trích xuất câu trả lời từ OpenAI
       const reply = extractOpenAIResponseText(result);
